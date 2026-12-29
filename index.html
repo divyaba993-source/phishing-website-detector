@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Phishing Website Detector</title>
+    <title>Phishing Detector Pro</title>
     <style>
         * {
             box-sizing: border-box;
@@ -13,69 +13,113 @@
         body {
             margin: 0;
             min-height: 100vh;
-            font-family: Arial, sans-serif;
-            background: #080d1b;
-            color: white;
             display: grid;
             place-items: center;
             padding: 20px;
+            font-family: Arial, sans-serif;
+            color: white;
+            background: radial-gradient(circle at top, #172554, #070b18 65%);
         }
 
         .container {
             width: 100%;
             max-width: 650px;
-            background: #121b30;
             padding: 35px;
-            border-radius: 18px;
-            border: 1px solid #263754;
+            background: #111c32;
+            border: 1px solid #29415e;
+            border-radius: 20px;
             text-align: center;
+            box-shadow: 0 15px 50px #0008;
         }
 
         h1 {
             color: #5eead4;
         }
 
-        p {
+        .subtitle {
             color: #aab8d0;
-            line-height: 1.6;
         }
 
         input {
             width: 100%;
             padding: 16px;
-            margin: 20px 0;
-            border-radius: 9px;
-            border: 1px solid #40516e;
+            margin: 22px 0 14px;
             background: #080d1b;
             color: white;
+            border: 1px solid #40516e;
+            border-radius: 10px;
             font-size: 15px;
         }
 
         button {
             padding: 14px 28px;
-            background: #14b8a6;
-            color: #07111d;
-            border: none;
+            border: 0;
             border-radius: 9px;
+            background: #14b8a6;
+            color: #06121b;
             font-weight: bold;
             cursor: pointer;
         }
 
-        button:hover {
-            background: #5eead4;
+        button:disabled {
+            opacity: .6;
+            cursor: wait;
         }
 
         #result {
-            margin-top: 25px;
-            padding: 15px;
-            border-radius: 10px;
             display: none;
-            line-height: 1.6;
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 12px;
+            background: #1c2b43;
+            text-align: left;
+        }
+
+        .score {
+            font-size: 42px;
+            font-weight: bold;
+            margin: 12px 0;
+        }
+
+        .bar {
+            height: 12px;
+            background: #334155;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        #fill {
+            width: 0%;
+            height: 100%;
+            background: #14b8a6;
+            transition: width 1s ease;
+        }
+
+        #status {
+            color: #5eead4;
+            font-weight: bold;
         }
 
         .note {
+            color: #9ca3af;
             font-size: 12px;
             margin-top: 25px;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: .4;
+            }
+        }
+
+        .scanning {
+            animation: pulse .7s infinite;
         }
     </style>
 </head>
@@ -83,18 +127,26 @@
 <body>
 
     <div class="container">
-        <h1>🛡️ Phishing Detector</h1>
-        <p>Check a URL for common phishing warning signs.</p>
+        <h1>🛡️ Phishing Detector Pro</h1>
+        <p class="subtitle">Scan URLs for common phishing warning signs.</p>
 
-        <input id="urlInput" type="text" placeholder="Enter website URL (example.com)">
+        <input id="urlInput" type="text" placeholder="Enter a URL, e.g. example.com">
 
-        <button onclick="scanURL()">SCAN WEBSITE</button>
+        <button id="scanButton" onclick="scanURL()">🔍 SCAN WEBSITE</button>
 
-        <div id="result"></div>
+        <div id="result">
+            <div id="status"></div>
+            <div class="score" id="score">0/100</div>
+            <div class="bar">
+                <div id="fill"></div>
+            </div>
+            <h3>Security analysis</h3>
+            <div id="details"></div>
+        </div>
 
         <p class="note">
-            Educational project. This tool checks URL patterns only
-            and cannot guarantee that a website is safe.
+            Educational tool only. A low score does not prove a website is safe.
+            No website is contacted during this local URL-pattern check.
         </p>
     </div>
 
@@ -102,11 +154,19 @@
         function scanURL() {
             const input = document.getElementById("urlInput").value.trim();
             const result = document.getElementById("result");
+            const button = document.getElementById("scanButton");
+            const status = document.getElementById("status");
+            const scoreDisplay = document.getElementById("score");
+            const fill = document.getElementById("fill");
+            const details = document.getElementById("details");
 
             result.style.display = "block";
 
             if (!input) {
-                result.innerHTML = "⚠️ Please enter a URL first.";
+                status.textContent = "⚠️ Please enter a URL.";
+                scoreDisplay.textContent = "—";
+                fill.style.width = "0%";
+                details.textContent = "";
                 return;
             }
 
@@ -118,45 +178,82 @@
                         ? input
                         : "https://" + input
                 );
+
+                if (!["http:", "https:"].includes(url.protocol) ||
+                    !url.hostname.includes(".")) {
+                    throw new Error("Invalid URL");
+                }
             } catch {
-                result.innerHTML = "❌ Invalid URL format.";
+                status.textContent = "❌ Invalid URL format.";
+                scoreDisplay.textContent = "—";
+                fill.style.width = "0%";
+                details.textContent = "Enter a valid web address.";
                 return;
             }
 
-            const host = url.hostname.toLowerCase();
-            const warnings = [];
+            button.disabled = true;
+            button.textContent = "⏳ SCANNING...";
+            status.textContent = "Analyzing URL patterns...";
+            status.classList.add("scanning");
+            scoreDisplay.textContent = "Scanning...";
+            fill.style.width = "0%";
+            details.textContent = "";
 
-            if (url.protocol !== "https:") {
-                warnings.push("Website does not use HTTPS.");
-            }
+            setTimeout(() => {
+                const host = url.hostname.toLowerCase();
+                const warnings = [];
+                let risk = 0;
 
-            if (host.includes("@")) {
-                warnings.push("Contains an @ symbol in the address.");
-            }
+                function flag(condition, points, message) {
+                    if (condition) {
+                        risk += points;
+                        warnings.push(message);
+                    }
+                }
 
-            if (host.split(".").length > 3) {
-                warnings.push("Contains multiple subdomains.");
-            }
+                flag(url.protocol !== "https:", 20, "Uses HTTP instead of HTTPS.");
+                flag(host.includes("@"), 30, "Contains an @ symbol.");
+                flag(host.split(".").length > 3, 15, "Has multiple subdomains.");
+                flag(host.includes("-"), 10, "Domain contains hyphens.");
+                flag(/^\d{1,3}(\.\d{1,3}){3}$/.test(host),
+                    30, "Uses an IP address as the host.");
+                flag(host.length > 40, 10, "Unusually long hostname.");
+                flag(url.hostname.includes("xn--"), 25,
+                    "Contains an internationalized/punycode hostname.");
 
-            if (host.includes("-")) {
-                warnings.push("Domain contains hyphens.");
-            }
+                risk = Math.min(risk, 100);
 
-            if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
-                warnings.push("Uses an IP address instead of a domain name.");
-            }
+                let level;
+                let color;
 
-            if (warnings.length === 0) {
-                result.style.background = "#173b35";
-                result.innerHTML =
-                    "✅ No common warning signs detected.<br>" +
-                    "This does NOT prove the website is safe.";
-            } else {
-                result.style.background = "#49302a";
-                result.innerHTML =
-                    "⚠️ Potential warning signs:<br>" +
-                    warnings.map(w => "• " + w).join("<br>");
-            }
+                if (risk >= 50) {
+                    level = "HIGH RISK ⚠️";
+                    color = "#ef4444";
+                } else if (risk >= 20) {
+                    level = "MEDIUM RISK ⚠️";
+                    color = "#f59e0b";
+                } else {
+                    level = "LOW RISK (no common warning signs found)";
+                    color = "#34d399";
+                }
+
+                status.textContent = level;
+                status.style.color = color;
+                status.classList.remove("scanning");
+                scoreDisplay.textContent = risk + "/100";
+                fill.style.width = risk + "%";
+                fill.style.background = color;
+
+                details.innerHTML = warnings.length
+                    ? warnings.map(w => "⚠️ " + w).join("<br>")
+                    : "✅ No warning signs from the checks used.";
+
+                details.innerHTML +=
+                    "<br><br><small>Score is a simple educational heuristic, not a verified threat rating.</small>";
+
+                button.disabled = false;
+                button.textContent = "🔍 SCAN WEBSITE";
+            }, 1200);
         }
     </script>
 
