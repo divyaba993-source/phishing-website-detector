@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phishing Website Detector</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background: #080d1b;
+            color: white;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 650px;
+            background: #121b30;
+            padding: 35px;
+            border-radius: 18px;
+            border: 1px solid #263754;
+            text-align: center;
+        }
+
+        h1 {
+            color: #5eead4;
+        }
+
+        p {
+            color: #aab8d0;
+            line-height: 1.6;
+        }
+
+        input {
+            width: 100%;
+            padding: 16px;
+            margin: 20px 0;
+            border-radius: 9px;
+            border: 1px solid #40516e;
+            background: #080d1b;
+            color: white;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 14px 28px;
+            background: #14b8a6;
+            color: #07111d;
+            border: none;
+            border-radius: 9px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #5eead4;
+        }
+
+        #result {
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+            line-height: 1.6;
+        }
+
+        .note {
+            font-size: 12px;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>🛡️ Phishing Detector</h1>
+        <p>Check a URL for common phishing warning signs.</p>
+
+        <input id="urlInput" type="text" placeholder="Enter website URL (example.com)">
+
+        <button onclick="scanURL()">SCAN WEBSITE</button>
+
+        <div id="result"></div>
+
+        <p class="note">
+            Educational project. This tool checks URL patterns only
+            and cannot guarantee that a website is safe.
+        </p>
+    </div>
+
+    <script>
+        function scanURL() {
+            const input = document.getElementById("urlInput").value.trim();
+            const result = document.getElementById("result");
+
+            result.style.display = "block";
+
+            if (!input) {
+                result.innerHTML = "⚠️ Please enter a URL first.";
+                return;
+            }
+
+            let url;
+
+            try {
+                url = new URL(
+                    /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(input)
+                        ? input
+                        : "https://" + input
+                );
+            } catch {
+                result.innerHTML = "❌ Invalid URL format.";
+                return;
+            }
+
+            const host = url.hostname.toLowerCase();
+            const warnings = [];
+
+            if (url.protocol !== "https:") {
+                warnings.push("Website does not use HTTPS.");
+            }
+
+            if (host.includes("@")) {
+                warnings.push("Contains an @ symbol in the address.");
+            }
+
+            if (host.split(".").length > 3) {
+                warnings.push("Contains multiple subdomains.");
+            }
+
+            if (host.includes("-")) {
+                warnings.push("Domain contains hyphens.");
+            }
+
+            if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
+                warnings.push("Uses an IP address instead of a domain name.");
+            }
+
+            if (warnings.length === 0) {
+                result.style.background = "#173b35";
+                result.innerHTML =
+                    "✅ No common warning signs detected.<br>" +
+                    "This does NOT prove the website is safe.";
+            } else {
+                result.style.background = "#49302a";
+                result.innerHTML =
+                    "⚠️ Potential warning signs:<br>" +
+                    warnings.map(w => "• " + w).join("<br>");
+            }
+        }
+    </script>
+
+</body>
+
+</html>
